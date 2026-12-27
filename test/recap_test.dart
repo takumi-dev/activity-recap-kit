@@ -60,6 +60,7 @@ void main() {
           {bool reduce = false,
           bool play = false,
           List<RecapSlide>? data,
+          ValueChanged<int>? onPageChanged,
           Future<void> Function(RecapSlide, Uint8List)? onExport}) =>
       MaterialApp(
           theme: ThemeData(splashFactory: InkRipple.splashFactory),
@@ -75,6 +76,7 @@ void main() {
                               autoplay: play,
                               duration: const Duration(seconds: 1),
                               empty: const Text('Empty'),
+                              onPageChanged: onPageChanged,
                               onExport: onExport))))));
   testWidgets('manual navigation, keyboard, and shrinking data',
       (tester) async {
@@ -90,6 +92,35 @@ void main() {
     expect(find.text('Books'), findsOneWidget);
     await tester.pumpWidget(host(data: []));
     expect(find.text('Empty'), findsOneWidget);
+  });
+  testWidgets('swipes move between cards and stop at both ends',
+      (tester) async {
+    final pages = <int>[];
+    await tester.pumpWidget(host(onPageChanged: pages.add));
+    final card = find.byType(RecapCard);
+    Future<void> swipe(double dx) async {
+      await tester.fling(card, Offset(dx, 0), 1000);
+      await tester.pumpAndSettle();
+    }
+
+    await swipe(200);
+    expect(find.text('Books'), findsOneWidget);
+    expect(find.text('1 / 3'), findsOneWidget);
+    expect(pages, isEmpty);
+    await swipe(-200);
+    expect(find.text('Hours'), findsOneWidget);
+    expect(find.text('2 / 3'), findsOneWidget);
+    await swipe(-200);
+    expect(find.text('Days'), findsOneWidget);
+    expect(find.text('3 / 3'), findsOneWidget);
+    await swipe(-200);
+    expect(find.text('Days'), findsOneWidget);
+    expect(find.text('3 / 3'), findsOneWidget);
+    expect(pages, [1, 2]);
+    await swipe(200);
+    expect(find.text('Hours'), findsOneWidget);
+    expect(find.text('2 / 3'), findsOneWidget);
+    expect(pages, [1, 2, 1]);
   });
   testWidgets('respects reduced motion until play is requested',
       (tester) async {
